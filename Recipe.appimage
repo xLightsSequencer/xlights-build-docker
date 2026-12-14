@@ -40,6 +40,18 @@ for shim in ${BASEDIR}/$APP/$APP.AppDir/usr/lib/libklightmapper_av*.so; do
     fi
 done
 
+# Python for Tools > Run Script (*.py). linuxdeploy bundles libpython itself;
+# the stdlib has to be copied in. Python looks for it relative to libpython
+# (usr/lib/libpython3.Y.so -> usr/lib/python3.Y), so it goes in usr/lib.
+PYLIB=$(python3 -c 'import sysconfig; print(sysconfig.get_path("stdlib"))')
+if ldd ${BASEDIR}/$APP/$APP.AppDir/usr/bin/xLights | grep -q libpython; then
+    mkdir -p ${BASEDIR}/$APP/$APP.AppDir/usr/lib
+    cp -a "$PYLIB" ${BASEDIR}/$APP/$APP.AppDir/usr/lib/
+    PYDEST=${BASEDIR}/$APP/$APP.AppDir/usr/lib/$(basename "$PYLIB")
+    rm -rf "$PYDEST"/test "$PYDEST"/idlelib "$PYDEST"/tkinter "$PYDEST"/turtledemo "$PYDEST"/ensurepip
+    find "$PYDEST" -name __pycache__ -type d -prune -exec rm -rf {} +
+fi
+
 wget https://github.com/linuxdeploy/linuxdeploy/releases/download/continuous/linuxdeploy-x86_64.AppImage
 wget https://raw.githubusercontent.com/linuxdeploy/linuxdeploy-plugin-gtk/master/linuxdeploy-plugin-gtk.sh
 chmod +x linuxdeploy-x86_64.AppImage
